@@ -1,5 +1,7 @@
 # VamiAppSec Release SBOM Export
 
+<img src="https://vamiappsec.com/assets/logo/logo-vamiappsec-symbol.png" alt="VamiAppSec" width="72">
+
 Download the original software bill of materials retained for a VamiAppSec release into a GitHub Actions job. Choose SPDX JSON or CycloneDX JSON and pass the resulting file to the next step. [VamiAppSec SBOM documentation](https://vamiappsec.com/sbom)
 
 ## Use the action
