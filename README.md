@@ -26,6 +26,53 @@ jobs:
 
 The `file` output is a relative path such as `vamiappsec-sbom/sbom-17.spdx.json`. Later steps can pass `${{ steps.inventory.outputs.file }}` to their artifact storage or release process. The default format is `spdx`. Set `format: cyclonedx` for CycloneDX JSON.
 
+## Azure Pipelines
+
+In Azure DevOps Services, add a GitHub service connection with read access to `VamiSec/vamiappsec-sbom-export`. Replace `YOUR_GITHUB_CONNECTION` below with its name and authorize it for the pipeline. In the pipeline's **Variables** settings, enter your deployment URL as `VAMIAPPSEC_BASE_URL` and the existing release document ID as `VAMIAPPSEC_SBOM_ID`. Add the workspace token as `VAMIAPPSEC_TOKEN` and select **Keep this value secret**.
+
+Save this as `azure-pipelines.yml` in your own repository. It checks out the public export client at the exact commit used for [v1.0.0](https://github.com/VamiSec/vamiappsec-sbom-export/commit/8c2800653e0e4483eaee8fa246a1ecf630186f53). Run the pipeline manually from a trusted branch. Select **spdx** or **cyclonedx** at queue time, then download **vamiappsec-release-sbom** under the run's published artifacts.
+
+```yaml
+trigger: none
+pr: none
+
+parameters:
+  - name: sbomFormat
+    displayName: SBOM format
+    type: string
+    default: spdx
+    values: [spdx, cyclonedx]
+
+resources:
+  repositories:
+    - repository: exportClient
+      type: github
+      name: VamiSec/vamiappsec-sbom-export
+      endpoint: YOUR_GITHUB_CONNECTION
+      ref: 8c2800653e0e4483eaee8fa246a1ecf630186f53
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: exportClient
+    path: s/vamiappsec-export
+    persistCredentials: false
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+  - bash: python3 export.py
+    displayName: Download existing release SBOM
+    workingDirectory: $(Pipeline.Workspace)/s/vamiappsec-export
+    env:
+      VAMIAPPSEC_BASE_URL: $(VAMIAPPSEC_BASE_URL)
+      VAMIAPPSEC_SBOM_ID: $(VAMIAPPSEC_SBOM_ID)
+      VAMIAPPSEC_TOKEN: $(VAMIAPPSEC_TOKEN)
+      VAMIAPPSEC_SBOM_FORMAT: ${{ parameters.sbomFormat }}
+  - publish: $(Pipeline.Workspace)/s/vamiappsec-export/vamiappsec-sbom
+    artifact: vamiappsec-release-sbom
+```
+
 ## Permissions and data
 
 VamiAppSec authenticates the bearer token against its workspace and requires report export access for the selected document. The token must still be valid when the job runs. Configure the base URL yourself. The client sends the token only to that HTTPS address, refuses redirects, and downloads the report with a single authenticated GET. The job reports the file path. Inventory contents and the token are not written to the log.
