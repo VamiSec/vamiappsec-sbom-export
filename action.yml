@@ -1,0 +1,36 @@
+name: VamiAppSec Release SBOM Export
+description: Download an existing VamiAppSec release SBOM as SPDX or CycloneDX JSON.
+inputs:
+  base-url:
+    description: HTTPS address of the VamiAppSec deployment, configured by the workspace owner.
+    required: true
+  token:
+    description: Valid VamiAppSec workspace bearer token with report export access.
+    required: true
+  sbom-id:
+    description: Numeric ID of the existing SBOM document.
+    required: true
+  format:
+    description: spdx or cyclonedx.
+    required: false
+    default: spdx
+outputs:
+  file:
+    description: Relative path of the downloaded SBOM in the job workspace.
+    value: ${{ steps.export.outputs.file }}
+runs:
+  using: composite
+  steps:
+    - id: export
+      shell: bash
+      env:
+        VAMIAPPSEC_BASE_URL: ${{ inputs.base-url }}
+        VAMIAPPSEC_TOKEN: ${{ inputs.token }}
+        VAMIAPPSEC_SBOM_ID: ${{ inputs.sbom-id }}
+        VAMIAPPSEC_SBOM_FORMAT: ${{ inputs.format }}
+      run: |
+        artifact=$(python3 "$GITHUB_ACTION_PATH/export.py")
+        printf 'file=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
+branding:
+  icon: package
+  color: blue
